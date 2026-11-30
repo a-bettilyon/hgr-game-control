@@ -81,27 +81,27 @@ Per-frame latency, FPS, detection stability, and mean confidence are computed on
 
 | Metric | Value |
 |---|---|
-| Videos / frames |  /  |
-| Mean latency |  |
-| Median latency |  |
-| 95th percentile latency |  |
-| Mean throughput |  |
-| Frames with a detection |  |
-| Label switches |  |
+| Videos / frames | 9 / 1329 |
+| Mean latency | 47.1 ms |
+| Median latency | 39.6 ms |
+| 95th percentile latency | 72.8 ms |
+| Mean FPS | 21.2 |
+| Frames with a detection | 693/1329 (52.1%) |
+| Label switches | 30 (2.26 per 100 frames) |
 
 #### Per-class detections
 
 | Gesture | Frames detected | Mean confidence |
 |---|---|---|
-| call |  |  |
-| dislike |  |  |
-| fist |  |  |
-| like |  |  |
-| ok |  |   |
-| palm |  |  |
-| peace |  |  |
-| rock |  |  |
-| stop |  |  |
+| call | 51 | 0.56 |
+| dislike | 55 | 0.90 |
+| fist | 59 | 0.88 |
+| like | 93 | 0.90 |
+| ok | 96 | 0.86 |
+| palm | 74 | 0.83 |
+| peace | 86 | 0.89 |
+| rock | 75 | 0.89 |
+| stop | 74 | 0.75 |
 
 Note that clips include no-gesture stretches at the start and end, so the detection rate is not a recall measure. Additionally, label switches count changes between two consecutive detected labels (frames with no detection are ignored).
 
