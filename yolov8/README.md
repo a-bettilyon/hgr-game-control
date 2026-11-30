@@ -85,8 +85,8 @@ Per-frame latency, FPS, detection stability, and mean confidence are computed on
 | Mean latency | 47.1 ms |
 | Median latency | 39.6 ms |
 | 95th percentile latency | 72.8 ms |
-| Mean FPS | 21.2 |
-| Frames with a detection | 693/1329 (52.1%) |
+| Mean throughput | 21.2 FPS |
+| Frames with a detection | 693 / 1329 (52.1%) |
 | Label switches | 30 (2.26 per 100 frames) |
 
 #### Per-class detections
