@@ -59,18 +59,18 @@ We evaluate the model `YOLOv8_Weights.pt` two ways: **static image evaluation** 
 
 These scores are optimistic. Test images come from the same dataset and capture style as training, so real webcam performance can differ. Note that Images and Instances are equal because each image contains one labeled hand.
 
-| Class   | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
-|---------|-------:|----------:|----------:|-------:|------:|---------:|
-| **all** | 1563 | 1563 | 0.993 | 0.992 | 0.993 | 0.871 |
-| call    | 171 | 171 | 0.987 | 1 | 0.994 | 0.857 |
-| dislike | 169 | 169 | 0.998 | 1 | 0.995 | 0.865 |
-| fist    | 176 | 176 | 1 | 0.997 | 0.995 | 0.839 |
-| like    | 192 | 192 | 1 | 0.991 | 0.995 | 0.854 |
-| ok      | 157 | 157 | 1 | 0.997 | 0.995 | 0.901 |
-| palm    | 140 | 140 | 0.983 | 0.971 | 0.991 | 0.911 |
-| peace   | 203 | 203 | 0.996 | 0.99 | 0.995 | 0.867 |
-| rock    | 180 | 180 | 0.995 | 0.989 | 0.995 | 0.866 |
-| stop    | 175 | 175 | 0.975 | 0.994 | 0.981 | 0.88 |
+| Class   | Images | Instances | Box(P) | R     | mAP50 | mAP50-95 |
+|---------|--------|-----------|--------|-------|-------|----------|
+| **all** | 1563   | 1563      | 0.995  | 0.993 | 0.993 | 0.863    |
+| call    | 171    | 171       | 0.992  | 1.000 | 0.994 | 0.845    |
+| dislike | 169    | 169       | 0.994  | 0.993 | 0.995 | 0.840    |
+| fist    | 176    | 176       | 0.999  | 1.000 | 0.995 | 0.845    |
+| like    | 192    | 192       | 1.000  | 0.995 | 0.995 | 0.848    |
+| ok      | 157    | 157       | 0.997  | 0.987 | 0.995 | 0.891    |
+| palm    | 140    | 140       | 0.997  | 0.979 | 0.992 | 0.912    |
+| peace   | 203    | 203       | 1.000  | 0.998 | 0.995 | 0.858    |
+| rock    | 180    | 180       | 1.000  | 0.984 | 0.995 | 0.859    |
+| stop    | 175    | 175       | 0.976  | 1.000 | 0.983 | 0.871    |
 
 
 ### Real-time video evaluation (in progress)
