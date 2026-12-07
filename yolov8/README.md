@@ -33,7 +33,7 @@ https://pytorch.org/get-started/locally/#windows-python - Follow this link and s
 
 
 #### Step 5: SetUp
--Download weights (either from YOLOv8, YOLOv8n, or YOLO26n) 
+-Download weights (either from YOLOv8, YOLOv8n, or YOLO26n) NOTE: best.py is the YOLOv8n model and is located in this branch
 
 -Configure the Detect.py to point to those weights at line 7 in the perentheses of YOLO() 
 
