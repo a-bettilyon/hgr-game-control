@@ -24,6 +24,8 @@ https://pytorch.org/get-started/locally/#windows-python - Follow this link and s
 <img width="877" height="402" alt="image" src="https://github.com/user-attachments/assets/8dc8ed3a-5dc1-430e-9567-8bb3c8963901" />
 
 #### Step 4: Place Mario.py in .venv  
+<img width="800" height="269" alt="image" src="https://github.com/user-attachments/assets/b1d02f2b-59ef-44e8-92ad-c1190a390521" />
+
 
 #### Step 5: SetUp
 -Download weights (either from YOLOv8, YOLOv8n, or YOLO26n) 
