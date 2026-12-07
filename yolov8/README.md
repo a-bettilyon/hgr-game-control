@@ -7,30 +7,45 @@ Real-time webcam detection of hand gestures with a YOLOv8 model fine-tuned on a 
 
 ## How to use
 
-### Step 1: Train
+### Step 1: Set Up Virtual Environment OR start new project in Pycharm
 
-### Step 2: Run inference locally
+The following game control was developed in PyCharm IDE with python version 3.13.15 
+so the following set up tutorial will be explained as if starting from a blank PyCharm project. 
 
-#### Step 2a (optional): Demo gesture detection 
+### Step 2: Pip install ultralyics and version of PyTorch
 
-Run `live_gesture_demo.py`:
+pip install ultralytics
+https://pytorch.org/get-started/locally/#windows-python - Follow this link and select the correct options under **Start Locally**. Older versions of cuda may require to edit the last number to the version seen using the nvidia-smi command. EX: Version 13 = .../cu130 
 
-```bash
-git clone https://github.com/a-bettilyon/hgr-game-control.git
-cd hgr-game-control
-conda env create -f environment.yml
-conda activate gesture-control
-python live_gesture_demo.py
-```
+#### Step 3: Download Main.py, Detect.py, and Mario-level-1-Master and place them in project folder like so: Note( there are a lot more .py files than you will have) 
 
-Click the video window and press `q` or `Esc` to quit.
+<img width="284" height="25" alt="image" src="https://github.com/user-attachments/assets/cd3540e5-711a-48f8-868f-903ff214690d" />
+
+<img width="877" height="402" alt="image" src="https://github.com/user-attachments/assets/8dc8ed3a-5dc1-430e-9567-8bb3c8963901" />
+
+#### Step 4: Place Mario.py in .venv  
+
+#### Step 5: SetUp
+-Download weights (either from YOLOv8, YOLOv8n, or YOLO26n) 
+
+-Configure the Detect.py to point to those weights at line 7 in the perentheses of YOLO() 
+
+- Disable cv2.imshow incase you dont want to see real time detection
+  
+- Ensure gpu is written in line 40 of detect.py
+  (if using xpu, leave as xpu and ensure you are using openenvio formated weights)
+
+- IN Main.py, make sure the GAME_DIR path is set to the Mario-level-1-master located within Pycharm project folder EX: C:\...\...\PycharmProjects\YOLOGameController\Mario-Level-1-master
+
+For real_time_test.py and results.py, download them from the YOLOv26 file and ensure that Model = YOLO(**The model you want to analyze**) and that results.py is pointing to the right hagrid9_yolo\data.yaml file.
+
 
 **Troubleshooting**
 - *Window never appears or closes instantly:* try `--cam 1`. If an iPhone is nearby, macOS may treat it as camera 0 (Continuity Camera); disconnect it.
 - *`No module named ultralytics`:* activate the `gesture-control` environment in the same terminal first.
 - Make sure to allow camera access for your terminal in settings.
 
-#### Step 2b: Static and video-based testing
+####Static and video-based testing
 The model `YOLOv8_Weights.pt` is evaluated in two ways: **static image evaluation** on a held-out test set of the HaGRID subset in [releases](https://github.com/a-bettilyon/hgr-game-control/releases#release-v0.2.0), and **real-time video evaluation** on recorded video clips.
 
 To run static testing for precision, recall, mAP50 and mAP50-95 across all classes:
@@ -48,7 +63,6 @@ python real_time_test.py
 **Make sure to swap out the default weights path with the path to your desired weights.** Note that the evaluation clips are not distributed with this repo. Record your own (see `videos/README.md`). Static and video-based results can be viewed below in the **Results** section, with video-based results analyzed on clips recorded by the author that are not distributed.
 
 
-### Step 3: Video game control
 
 
 ## Results
