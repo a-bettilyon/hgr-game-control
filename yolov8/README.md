@@ -39,7 +39,7 @@ https://pytorch.org/get-started/locally/#windows-python - Follow this link and s
 
 - Disable cv2.imshow incase you dont want to see real time detection
   
-- Ensure gpu is written in line 40 of detect.py
+- Ensure cpu is written in line 40 of detect.py
   (if using xpu, leave as xpu and ensure you are using openenvio formated weights)
 
 - IN Main.py, make sure the GAME_DIR path is set to the Mario-level-1-master located within Pycharm project folder EX: C:\...\...\PycharmProjects\YOLOGameController\Mario-Level-1-master
