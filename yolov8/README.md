@@ -7,6 +7,11 @@ Real-time webcam detection of hand gestures with a YOLOv8 model fine-tuned on a 
 
 ## How to use
 
+Peace = Jump 
+Stop = fireball 
+Like =  move right 
+Dislike = move left
+
 ### Step 1: Set Up Virtual Environment OR start new project in Pycharm
 
 The following game control was developed in PyCharm IDE with python version 3.13.15 
