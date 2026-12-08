@@ -19,7 +19,7 @@ so the following set up tutorial will be explained as if starting from a blank P
 
 ### Step 2: Pip install ultralyics and version of PyTorch
 
-pip install ultralytics
+pip install ultralytics then 
 https://pytorch.org/get-started/locally/#windows-python - Follow this link and select the correct options under **Start Locally**. Older versions of cuda may require to edit the last number to the version seen using the nvidia-smi command. EX: Version 13 = .../cu130 
 
 #### Step 3: Download Main.py, Detect.py, and Mario-level-1-Master and place them in project folder like so: Note( there are a lot more .py files than you will have) 
@@ -39,8 +39,9 @@ https://pytorch.org/get-started/locally/#windows-python - Follow this link and s
 
 - Disable cv2.imshow incase you dont want to see real time detection
   
-- Ensure cpu is written in line 40 of detect.py
+- Ensure device=cpu (for cpu) or device="cuda:0" for GPU written in line 40 of detect.py and use .py formated weights
   (if using xpu, leave as xpu and ensure you are using openenvio formated weights)
+  (if you dont have formatted weights for xpu then use format.py on the .py weights your using)  
 
 - IN Main.py, make sure the GAME_DIR path is set to the Mario-level-1-master located within Pycharm project folder EX: C:\...\...\PycharmProjects\YOLOGameController\Mario-Level-1-master
 
