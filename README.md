@@ -120,7 +120,7 @@ Edit the weights path at the top of each script (`weights/yolo26n_hagrid9_best.p
 
 ## Report
 
-The accompanying paper, *Video Game Control Using Hand Gesture Detection with YOLOv8 and YOLO26n*, covers the architectures of both models (backbone, neck, head, and loss functions), the evaluation protocol, and a discussion of real-time suitability.
+The accompanying paper, *Video Game Control Using Hand Gesture Detection with YOLOv8 and YOLO26n*, covers the architectures of both models (backbone, neck, head, and loss functions), the evaluation protocol, and a discussion of real-time suitability. The report in Overleaf format and PDF format is available in [`report/`](report/).
 
 ---
 
