@@ -1,0 +1,432 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage{cvpr}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\usepackage{hyperref}
+
+
+\usepackage[capitalize]{cleveref}
+\crefname{section}{Sec.}{Secs.}
+\Crefname{section}{Section}{Sections}
+\Crefname{table}{Table}{Tables}
+\crefname{table}{Tab.}{Tabs.}
+
+
+\title{Video Game Control Using Hand Gesture Detection with YOLOv8 and YOLO26n}
+
+\begin{document}
+
+\author{Asia Bettilyon, Christopher Shank, Anjana Korisal\\
+California State Polytechnic University, Pomona\\
+Pomona, CA, USA\\
+{\small \{arbettilyon, cashank, avkorisal\}@cpp.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+
+This paper presents a hand gesture-controlled video game system using YOLOv8 and YOLO26 Nano models fine-tuned on a nine-class subset of the HaGRIDv2 hand gesture recognition dataset. The system uses a webcam to detect hand gestures and converts the predicted classes into keyboard commands for a Mario-style video game. Both models were evaluated using a static test set and short video clips. On the static test set, both models achieved strong detection performance. YOLOv8 provided faster video processing, while YOLO26 Nano achieved slightly better mAP50-95 performance and more stable predictions. These results show that both models are suitable for real-time gesture-based game control, with YOLOv8 offering an advantage in response speed. Code, trained weights, and dataset files are available at \url{https://github.com/a-bettilyon/hgr-game-control}.
+
+\end{abstract}
+
+\section{Introduction}
+Hand gesture recognition provides a way for users to interact with different systems without relying on traditional input devices. In computer systems, this can reduce the need for devices such as keyboards, mice, and game controllers. In video games, gesture-based controls can make gameplay more interactive by allowing a player’s natural physical movements to control actions on the screen. A practical gesture-controlled game must recognize gestures accurately and quickly enough to respond in real time.
+
+For this project, we developed a computer vision system that uses a computer webcam and a YOLO-based object detection model to recognize hand gestures and control a Mario-style video game. The system recognizes nine gestures: call, dislike, fist, like, ok, palm, peace, rock, and stop. These gestures are assigned to specific game actions, including moving left, moving right, jumping, and activating other keyboard-based video game movements. The system processes webcam frames, identifies the detected gesture, and sends the corresponding command to the game, allowing the character to move based on the user’s gestures.
+
+We investigated and implemented both YOLOv8 and YOLO26 Nano for this application. YOLOv8 was used as the baseline model, while YOLO26 Nano was evaluated as an alternative model for real-time hand gesture recognition. Both models were evaluated using precision, recall, mAP50, and mAP50-95. Additionally, we trained and tested the models to determine whether they were accurate, fast, and stable enough to support interactive game control in real time. 
+
+
+\section{Related work}
+
+The study Selected hand gesture recognition model based
+on cross-evaluation of deep learning from large RGB image datasets\cite{le2025} focuses on an evaluation of different hand gesture models on two major datasets. One of which was a novel dataset which the team developed with their own images of 18 gestures that cover a variety of hand signals that were present in the publicly available in the compared HaGRID dataset. Authors used three main types of models ranging from machine learning to transformer-based models which include Random Forest with MediaPipe annotation of the hand skeleton, support vector machine, and finally, various CNN models of different YOLO versions. Researchers then used the specific metrics of accuracy, recall, precision, and F1 score to evaluate the different models' performance between the two data sets of their novelty TQU-HG dataset and the public HaGRID set. Specific parameters that our team continued to use was the 80/10/10 split between training, testing, and validation with a batch size of 16 and training for at least 100 epochs. Authors then proved the validity of their data through the training and testing of both of the independent train and test on the TQU-HG set results showed high 90th percentile at around 97 to 98 percent. In their cross-examination testing and training on the two different datasets, the F1 score did drop to 89 and 90 percent on average without a clear elaboration as to why is likely due to the basic challenges of change of lighting, different distances from the camera, and other common problem see in computer vision.
+
+
+\section{Proposed Approach}
+    \subsection{YOLOv8 Model Architecture}
+    
+    Released on January 10th, 2023, YOLOv8 major components feature a backbone, neck, and detection head. The backbone is a modified CSPdarknet53 architecture which consists of 53 convolution layers and employs cross-stage partial connections to enhance transmission of information across the network \cite{AreviewOnYoloV8}. These cross-stage partial connections being the improved c2f module, which is one of the main novelties of YOLOv8 compared with the previous version it was modeled after, YOLOv5.  In changing C3, with the C2F block, performance is improved through combining high-level features with contextual information to enhance detection accuracy and gradient flow \cite{AfifahErniwati2025YOLOv8}. This improved performance is due to the change in use of bottleneck components which are comprised of two 3x3 convolution layers that extract image features, where the main difference in these C2F and C3 blocks is the architecture in which these bottleneck components are connected. The C2F module is designed to use all intermediate outputs of the bottlenecks as opposed to C3 only using two main outputs, where the c2F block produces n+2 more feature maps than just the two from the old C3 block. This results in better preservation of intermediate features as the following fusion layer can access information from multiple stages of processing than only the two high-level outputs \cite{ultralytics2026architecture}. One final detail to mention of the backbone is the use of Spatial Pyramid Pooling, which integrates multiple max-pooling layers to merge feature maps and enables the network to handle input sizes of various scale.
+
+    Following the backbone comes the neck of the v8 architecture. This module fuses features across different resolutions produced by the backbone where it utilizes a combination of Path Aggregation Network (PAN) and Feature Pyramid Network (FPN) to enhance feature integration and multi-scale representation. FPN works in reducing the spatial resolution of the input image while increasing the number of feature channels. This results in a feature map that can handle different detecting objects of different scales. Meanwhile, the PAN architecture can combine features through skip connections where both this and the FPN allow the network to capture features more effectively at various scales and resolutions, which is crucial for accurately detecting different size objects \cite{Sary_Andromeda_Armin_2023}. For our team, this is important in detecting our hand gestures at varying distances where our hands may appear different sizes compared to how close we sit towards the screen. 
+    
+    Moving on towards the final major component, the head. The head takes the feature maps processed to this point and performs the final predictions of class and bounding boxes. For this model, the head is detachable and handles object scores, classification, and regression duties independently. The head uses a sequence of convolution layers to analyses feature maps followed by a linear layer for bounding box predictions and to map high-dimensional features to output bounding boxes and object classes \cite{AreviewOnYoloV8}. An important detail to note is that YOLOv8 is an anchor-free model, meaning it directly predicts the object's center point and width-to-height ratio instead of predicting the position and size of the anchor box. This simplifies training across diverse data sets and improves detection speed and accuracy\cite{chen2023}.
+
+    Accurately locating target objects is imperative for successful object detection. Hence, YOLOv8 uses the sum of the bounding box loss and loss of classifications. 
+    \[
+    \mathit{Loss} = \mathit{Loss}_{\mathrm{bbox}} + \mathit{Loss}_{\mathrm{cls}}
+    \]
+        
+    Traditionally, an IoU loss function is used to measure the overlap between predicted and ground-truth bounding box where Wi and Hi denote the overlapping height and width of the predicted bounding box and the ground-truth, where it's this height and width divided by the sum of both areas subtracted by the same height and width overlap.
+    
+        \begin{align}
+    S_u &= S_A + S_B - W_i H \tag{1} \\
+    \mathrm{IoU} &= \frac{W_i H_i}{S_u} \tag{2}
+    \end{align}
+    
+    However, to further enhance accuracy of the bounding box prediction, complete intersection over union (CIoU) is used to account for aspect ratio and build off of previous improvements seen in the distance intersection over union (DIoU) to further enhance detection of bounding box regressions \cite{hu2024dgwyolov8}. 
+    
+    As discussed in the publishing from the Institute of Engineering and Technology, the following IoU calculation presented is the developed loss equation used to predict bounding box loss. 
+    
+    \begin{align*}
+    \mathcal{L}_{\mathrm{CIoU}}
+      &= 1 - \mathrm{IoU}
+         + \frac{\rho^{2}(\mathbf{b}, \mathbf{b}^{gt})}{c^{2}}
+         + \alpha v \\[6pt]
+    v
+      &= \frac{4}{\pi^{2}}
+         \left(
+           \arctan\frac{w^{gt}}{h^{gt}}
+           - \arctan\frac{w}{h}
+         \right)^{2} \\[6pt]
+    \alpha
+      &= \frac{v}{(1 - \mathrm{IoU}) + v}
+      \tag{3}
+    \end{align*}
+    
+    b and \(b^{gt}\) represent central points of predicted and ground truth bounding boxes while c denotes the diagonal length of the smallest box that encloses both of them. \(rho^2(b,b^{gt})\) represents distance between the center points of the predicted box and the ground truth with \(alpha\) being used to control how strongly the model is penalized for predicting the wrong width-to-height ratio. If the overlap error is much larger than \textbf{v} (consistency of aspect ratio between ground-truth and predicted box) then \(alpha\) is small, and if the ratios match, then v=0 with zero penalty. Essentially, IoU is still being used to compare the overlap between the predicted bounding box and the ground-truth, however, additional terms like \textbf{v} and \(rho^2(b,b^{gt})\) measure differences in width-to-height ratios and the square distance between center points, respectively, to provide a more precise loss score to enhance the accuracy of the model.
+    
+    Classification loss utilizes binary cross entropy (BCE) and is expressed as the following. 
+    \begin{equation}
+    \begin{aligned}
+    L_{\mathrm{cls}}
+      &= -\sum_{i=0}^{K*K} I_{ij}^{\mathrm{obj}}
+         \sum_{c \in \mathrm{classes}} \\
+      &\quad \times \Bigl\{
+         P_i^j(c)\log\bigl[P_i^{j\prime}(c)\bigr] \\
+      &\qquad + \bigl[1-P_i^j(c)\bigr]
+         \log\bigl[1-P_i^{j\prime}(c)\bigr]
+         \Bigr\}.
+    \end{aligned}
+    \tag{4}
+    \end{equation}
+    
+    Here the classification loss is measuring how well the detector's class score agrees with the ground truth label. $I_{ij}^{\mathrm{obj}}$ acts like an on/off switch where a value of 1 includes the prediction class loss while 0 means that specific prediction will not be counted towards the loss sum. \(P_i^j(c)\)  is the target for class \textbf{c} where 1 denotes that the object belongs to the predicted class and 0 otherwise. Each term then gets summed across the KxK grid where, for the minimum size of 640x640 images, take the values 20*20, 40*40, and 80*80 as these are the three scale feature maps output by YOLOv8 \cite{WAN2024102709}.  
+
+            
+    \subsection{YOLO26 Model Architecture}
+        YOLO26, released in January of 2026, features several improvements upon previous versions (and a name convention change from versioned to yearly). Its architecture consists of three blocks: a backbone which acts as a feature extractor, a neck which combines and aggregates features from different layers of the backbone, and the head which predicts object classes and bounding box coordinates. Inputs progress first through the backbone, into the neck, and finally the head\cite{hidayatullah2026yolo26}. 
+
+        Model variants (nano, s, m, l, xl) are determined by three parameters. First, the depth multiple parameter determines how many bottleneck blocks are in the C3K2 module, and how many PSA blocks are in the C2PSA module. The width multiple and maximum channel number parameters determine the number of output channels for each block (backbone, neck or head). This paper uses YOLO26n throughout training and testing, which has a depth multiple of 0.50, a width multiple of 0.25, and a maximum of 1024 channels. For reference, YOLO26x has a depth multiple of 1.00, a width multiple of 1.50, and a maximum of 512 channels\cite{hidayatullah2026yolo26}. 
+
+        The backbone consists of nine layers, five convolutional layers (all k=3 and s=2) and four C3k2 layers. It takes an input of dimensions 640 x 640 x 3, and produces an output of dimensions 20 x 20 x (minimum of 1024 or max channels x width multiple). The fourth layer (C3k2) is fed into the neck's 15th layer (concatenation), and the sixth layer (C3k2) is fed into the neck's 12th layer (concatenation)\cite{hidayatullah2026yolo26}.
+
+        The YOLO26 neck directly receives the backbone's output, which is fed into a SPPF (Spatial Pyramid Pooling Fast) block with the shortcut parameter set to True. SPPF allows pooling to occur at different sizes, which allows feature extraction at various levels of abstraction. Setting shortcut = True allows the input to be immediately incorporated to the output. A C2PSA block, which uses self-attention, is then used before data enters a series of upsample, concatenation, and C3k2 (all c3k=True) layers. An input size of 80 x 80 x (min(256, max channels) x w) is reached, and fed to both one of three detect heads and into a series of convolution, concatenation, and C3k2 layers. Another detect head receives the output of layer 19, and the third detect head receives the final output of the neck of size 20 x 20 x (min(1024, max channels) x w)\cite{hidayatullah2026yolo26}. 
+
+        Throughout its backbone and neck, YOLO26 uses C3k2 blocks. C3k2 blocks were first implemented in YOLOv11, which improved upon YOLOv8's C2F blocks \cite{sulake2026yolov11}. 
+        
+        C3k2 blocks handle feature extraction. They have the c3k parameter which can be set to True or False. c3k = False sets the module to behave like a C2f block, and c3k = True replaces the bottleneck structure with the C3 module, enabling more complex feature extraction\cite{khanam2024yolov11}. This is seen in the backbone, where C3k2 layers 2 and 4 set c3k = False, and layers 6 and 8 set c3k = True\cite{hidayatullah2026yolo26}.
+
+        The head consists of the three aforementioned detect heads. The first, with the input of the largest resolution, is used to detect small objects. The second is used for medium-sized objects, and the third with the smallest input resolution is used to detect large objects\cite{hidayatullah2026yolo26}. Each detect head contains a dual-head design, with a one-to-many branch that assigns up to ten positive candidates to each ground-truth object, producing overlapping boxes that require NMS, and a one-to-one branch that assigns a single positive candidate per object, producing at most 300 detections per image without NMS~\cite{jocher2026yolo26}.
+
+        Lastly, unlike YOLOv8, which uses Distribution Focal Loss (DFL), YOLO26 removes DFL and predicts one number per edge (4 outputs per grid location) and trains it with an L1 loss, which is the absolute difference between the predicted value and the ground-truth value\cite{jocher2026yolo26}. 
+        Each branch of the dual-head design has its own loss: $L_{one2many}$ for the one-to-many branch and $L_{one2one}$ for the one-to-one branch\cite{jocher2026yolo26}. Progressive Loss (ProgLoss) trains the network on a weighted sum of the two losses. During training epoch $t$ (one epoch is one full pass through the training set), the total loss is
+        
+        \begin{equation}
+          L_{total} = \alpha(t)\,L_{one2many} + \bigl(1-\alpha(t)\bigr)\,L_{one2one},
+          \label{eq:progloss}
+        \end{equation}
+        
+        so $\alpha(t)$ is the weight on the one-to-many loss and $1-\alpha(t)$ is the weight on the one-to-one loss, and the two always sum to 1. The weight $\alpha(t)$ decreases in equal steps, updated once per epoch, from $\alpha_{init}$ to $\alpha_{final}$:]
+        
+        \begin{equation}
+          \alpha(t) = \max\!\Bigl(1-\tfrac{t}{\max(E-1,\,1)},\,0\Bigr)
+          (\alpha_{init}-\alpha_{final}) + \alpha_{final},
+          \label{eq:alpha}
+        \end{equation}
+        
+        where $E$ is the total number of epochs. YOLO26 uses $\alpha_{init}=0.8$  and $\alpha_{final}=0.1$, so the one-to-many weight falls from 0.8 to 0.1 while the one-to-one weight rises from 0.2 to 0.9~\cite{jocher2026yolo26}. This ordering is used because the one-to-many branch selects up to ten positive candidates per ground-truth object, so each object gives that branch a larger say in training early on, while the one-to-one branch selects a single positive candidate per object and produces the final detections at inference. Weighting the one-to-many loss most heavily at first and the one-to-one loss most heavily at the end shifts training toward the branch used at deployment~\cite{jocher2026yolo26}.
+
+        YOLO26's training also uses Small-Target-Aware Label Assignment (STAL) and the MuSGD optimizer, but these are a label assignment strategy and an optimizer rather than loss terms\cite{jocher2026yolo26}.
+
+         
+    \subsection{Establishing Functionality: Webcam and Keystroke Integration}
+    Before integrating the system with the video game, we first established the webcam detection and keyboard-control functionality. Within the detect.py script OpenCV was used to access the computer’s webcam and capture video frames. Each frame was then passed through the selected YOLO model, which identified the hand gesture and returned the predicted class. For each frame, a string that contained the class/gesture name was fed into the Main.py script. From here each predicted gesture was matched with a keyboard command using the pydirectinput Python library. This allowed us to test whether the detected gestures could successfully produce keyboard inputs outside of the game. We used traditional game controls for this testing. The like and dislike gestures were connected to the right and left arrow keys, respectively, while the peace and stop gestures were connected to the A and S keys. 
+
+    The initial testing confirmed that the webcam could provide continuous frames, that the YOLO models could recognize the gesture classes, and that the predicted classes could be converted into keyboard commands. Once this functionality was established, we connected the detection and control process to the Mario-style game. The control logic was kept consistent for both YOLOv8 and YOLO26 Nano to support a fair comparison of their performance.
+
+    We also implemented a video-based evaluation using the same detection process. Instead of receiving frames directly from the webcam, the system processed prerecorded video frames and generated gesture predictions from them. This allowed us to evaluate the models’ detection consistency and response speed under the same video-based conditions.
+
+    
+    \subsection{Video Game Integration}
+    Initially, the system used YOLOv8 as the hand gesture recognition model. The model connected webcam predictions to specific keyboard commands in the game. This component was then compared with YOLO26 Nano while keeping the game structure and control logic the same, allowing the two models to be compared within the same framework.
+
+    The game was launched through a Python script, while the webcam detection system used the device’s webcam and ran in a separate thread. For each webcam frame, the selected YOLO model identified the hand gesture and returned the predicted class. The predicted class was then converted into a specific keyboard command that controlled the game. The game itself takes place as a subprocess of the main.py script where predicted gestures streamed in the background to the main.py runVison function result in a detected frame and are assigned a class id and confidence score. The class id is then mapped to a set case where, if one of the nine gesture classes is detected, it gets added to the movementKeys set, and if the gesture is held, it also gets put into heldKeys. How the script controls movement is that it constantly compares the heldKeys with movementKeys where the heldKeys (the current movement) that are different that the movementKeys (the current gestures being detected) get released. Movement gets added in the opposite way as keys that are in movementKeys but not in heldKeys get pushed and held as long as the gesture remains. 
+
+    For both YOLOv8 and YOLO26 Nano, the gesture mappings were kept the same. The like gesture moved the character to the right, while the dislike gesture moved the character to the left. The peace gesture activated the A key, and the stop gesture activated the S key. The ok gesture triggered a jump, causing the character to raise its hand while jumping. A fist gesture was used to arm the jump action before another ok gesture could trigger it. This helped prevent the jump command from being repeatedly activated while the same gesture remained visible across multiple webcam frames.
+
+
+\section{Results/Experiments}
+    \subsection{Dataset}
+    In order to train the models, we needed a dataset that contained labeled hand gestures and bounding boxes around each hand. This was important because the models needed to learn both the appearance of each gesture and the location of the hand within an image. We selected the HaGRIDv2 dataset because it provides a large collection of hand gesture images captured under different visual conditions.
+    
+    We utilized nine classes from the HaGRIDv2 hand gesture recognition dataset [7]. This is a large image dataset designed for hand detection and gesture recognition. The original dataset contains millions of images representing 33 different gestures and a no-gesture category. The images vary in lighting, background, subject appearance, and distance from the camera, allowing the models to be evaluated under different conditions.
+
+    For the Mario-style game, we used nine gesture classes: call, dislike, fist, like, ok, palm, peace, rock, and stop. Each image in the dataset includes a gesture label and a bounding box indicating the location of the hand. The selected dataset was divided into training, validation, and test sets. The training set contained 12,835 images, the validation set contained 1,388 images, and the test set contained 1,563 images. 
+
+
+    \subsection{Metrics}
+    \label{sec:Metrics}
+
+    Evaluation metrics for machine learning models consist of the first scoring the predictions by the four categories of true positive (TP), true negative (TN), false positive (FP), and false negative (FN). True positives are those classifications that accurately classified the target object with the correct classification while true negatives are predictions that correctly classified 'wrong' images in seeing what isn't present. While these results can be obtained on their own, our team uses the previous metrics set by previous authors in using these TP, FP, TN, and FN to calculate the more intuitive metrics of accuracy, precision, recall, and F1 score of each model. As redefined by Sary, \cite{Sary_Andromeda_Armin_2023} precision (P) is the amount of TP over the sum of all positive predictions and the model's ability to correctly predict/ recognize hand gesture labels. Recall (R) then uses TP over the sum of TP+FN to show the predictability of the model and essentially how sensitive it is in detecting one of the gestures. Although accuracy and F1 are the common metrics to score machine learning models, the YOLO family uses mAP50, which is the average precision calculated at an IoU threshold of at least 0.5. This means that the mAP50 score is meant to track performance across this specific level of difficulty, as mAP95 increases this threshold to 95 percent, where the predicted bounding box of the model needs to overlap enough to achieve an IoU of 0.95.  
+        
+    \[\mathrm{precision} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}}\]
+
+    \[
+    \mathrm{recall} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FN}}
+    \]
+
+    
+    \subsection{Results}
+    \label{sec:Results}
+    Both models were evaluated across two methods of testing. First, standard metrics such as precision, recall, and mean average precision were gathered on the partitioned test dataset which contained between 140 to 203 images per each of the nine gesture classes, with a mean of 163 images per class. Secondly, to assess each model's real-time inference performance, the model computes inference across a set of nine video clips, one for each gesture class. Each video is around five seconds each, with the gesture held up to the camera from around the two-second mark to the four-second mark. These videos are conducted indoors, with lighting and camera distance similar to those of a standard office environment. Per-frame latency, frames per second, detection stability, and mean confidence are computed across each clip and aggregated for overall metrics. 
+
+    In addition to model testing, training and results are also provided for each model, showcasing loss, precision, recall, and mAP50/mAP50-95 curves, as well as confusion matrices.
+
+    
+    \subsubsection{YOLOv8}
+    \paragraph{Static Results}
+   
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=\columnwidth]{figs/yolov8_results.png}
+        \caption{YOLOv8 training results.}
+        \label{fig:yolov8-results}
+    
+        \medskip
+        \includegraphics[width=\columnwidth]{figs/yolov8_confusion_matrix.png}
+        \caption{YOLOv8 confusion matrix on selected gesture classes.}
+        \label{fig:yolov8-confusion-matrix}
+    \end{figure}
+    Trained for 100 epochs with a batch size of 16,
+    training and validation results show that YOLOv8 performed as expected throughout epochs, seen in Figure~\ref{fig:yolov8-results}. Box, classification, and DFL losses fall at a steady rate, with a dip around the first four epochs likely due to the learning-rate warm-up. No visible overfitting occurs. The jumps seen in the training loss graphs around epoch 90 visually demonstrate Ultralytics' default training procedure of turning off mosaic augmentation for the last 10 epochs. Precision, recall, and mAP50 reach close to 0.99 in the first 20 epochs, and mAP50-95 levels off a bit more slowly, reaching around 0.89. 
+
+    The confusion matrix in Figure ~\ref{fig:yolov8-confusion-matrix} confirms the model's satisfactory performance, rarely misclassify gestures, with the only notable misclassifications occurring on like, ok, palm, and peace. 
+    
+    Static results for each model were produced using our generate\_results\_static.py script that evaluates a set of YOLO weights on a specified test split and returns the detection scores outlined in Section~\ref{sec:Metrics}, along with the total number of images tested and instances of each gesture class. Loading the specified weights, we use the saved data.yaml file that partitions train/test/validation portions to compare predicted bounding boxes and class labels with annotated images where each metric of precision, recall, mAP50, and mAP50-95 is printed for each of the classes used. 
+
+    For the YOLOv8 model, our team received promising results, as scores (evaluated from 0 to 1 with 1 being best) achieved many high-scoring metrics seen in Table ~\ref{tab:yolov8-static}. Out of 1563 gesture images, the model detected all 1563 instances present.
+    
+    In addition, the YOLOv8 model used scored an average precision and recall of 0.995 and 0.993, respectively. Notable results include the gestures of like, peace, and rock with precision scores of 1. However, the model was most sensitive to gestures of call, fist, and stop, where these classes scored 1 in the recall metric. 
+    
+    Average precision of mAP50 scored at 0.993 and mAP50-95 at 0.863 where, when threshold for IoU is at minimum 50, the model can detect gestures at almost a perfect rate. As the threshold for IoU increases, the average precision does drop but to a reasonable rate of that at least detects 80 percent of gestures shown. 
+    
+\paragraph{Video-Based Results}
+    Video-based results are generated from our real\_time\_test.py script which evaluates the performance of a model across a collection of short video clips. The focus was to verify the integrity of the model using videos that best replicate our use case of real-time single gesture detection. The script works by loading the trained YOLO weights, checking that the model supports detection, and then opening videos within the project's video folder using OpenCV. Inference is then run on each frame of each video, timed and added to a counter. Inference uses a confidence threshold of 0.25, and if several detections are present, the highest-confidence detection is used as the frame's label where a detection is present where "none" is used otherwise. Once all videos are analyzed, metrics such as average latency, processing speed, number of frames with a detection, and number of label switches are computed. Results on individual video clips and overall results are returned. 
+
+    As mentioned above, in this project, we produced nine short single-gesture clips, each about five seconds long, with a gesture held up for around 3 seconds. These videos are not included in the project GitHub, but can be easily recreated to measure model performance across different cameras, setups, and conditions that reflect the physical environment that our game would be run in.
+    
+    In conducting this test on the YOLOv8 model, the first metric shown and stored in Table~\ref{tab:yolov8-video-overall} is video/frames, which correctly comes back as the anticipated 9/1,329 as this is the 9 videos present and the total 1,329 frames across all videos. Mean latency was 47.1ms, measuring the time the YOLOv8 model took to conduct pre-processing, inference, and postprocessing. Note that latency as measured in this file does not represent end-to-end latency, which depends on webcam capture, display, and keystroke processing and can vary across computer systems. The  95th percentile latency returned at 72.8ms, where 95\% of predictions took no longer than 72.ms, but likely stayed close to the median 39.6ms latency. Mean throughput is simply calculated as 1000/mean latency, so this metric is another way to interpret the model's real-time performance in frames per second, which can be helpful in determining if the model can keep up with a webcam's video feed.
+    
+    Across the 9 videos, mean confidence scores are displayed in Table \ref{tab:yolov8-video-classes} where the highest-scoring classes came back as dislike and like with a confidence of 0.9 for each that were detected 55 and 93 times, respectively. Lowest scoring gestures were call at 0.56 average confidence across the 51 detected frames, and stop at 0.75 confidence across its own 74 respective frames. 
+
+\subsubsection{YOLO26}
+        \paragraph{Static Results}
+
+        \begin{figure}[htbp]
+            \centering
+            \includegraphics[width=\columnwidth]{figs/yolo26_results.png}
+            \caption{YOLO26 training results.}
+            \label{fig:yolo26-results}
+        
+            \medskip
+            \includegraphics[width=\columnwidth]{figs/yolo26_confusion_matrix.png}
+            \caption{YOLO26 confusion matrix on selected gesture classes.}
+            \label{fig:yolo26-confusion-matrix}
+        \end{figure}
+
+        YOLO26n was trained across the same dataset with the same 80/10/10 split as YOLOv8. Training was automatically stopped early at 82 epochs due to no further improvements. As seen in Figure ~\ref{fig:yolo26-results} its box, classification, and L1 losses decrease steadily throughout train and validation sets. Note that YOLO26 computes L1 losses rather than DFL losses, which is removed in the 2026 iteration. Precision, recall, and mAP50 reach 0.99 within the first 20 epochs, with mAP50-95 hitting around 0.88 maximum. 
+
+        Viewing the confusion matrix in Figure ~\ref{fig:yolo26-confusion-matrix} shows excellent performance, identifying four gesture classes (call, dislike, fist, and stop) with no mistakes, but struggling the most with palm, misclassifying 3 images as stop.
+
+        In the same process as the YOLOv8 static test, the fine-tuned YOLO26n model was tested on the same 1563 static images where precision, recall, and varying mAP scores were generated. Starting with precision, the YOLO26n scored 0.993 on average for its precision score, where notable classes like fist, ok, and like came up with a solid 1 (see Table ~\ref{tab:yolo26-static}). However, recall shows a 0.992 average score where the model was most receptive to the gestures of call and dislike, where the model scored a solid 1 on both of these gestures. For the mAP scores, with a 50 percent threshold, the model scored 0.993 as an average, where the increase in difficulty caused a drop in score to around 0.871 where the highest-scoring gestures were the ok and palm, and lowest on the fist gesture.
+        
+        
+        \paragraph{Video-Based Results}
+
+        For video testing, the YOLO26 model was evaluated across the nine gesture video clips mentioned in \ref{sec:Results}. The overall video results showed that the model ran with a mean latency of 61.6ms per inference (Table \ref{tab:yolo26-video-overall}. Its 95th percentile latency shows that most detections took no longer than 82.7ms to compute. It ran with a mean throughput of 16.2 frames per second, noticeably slower than YOLOv8, which is discussed in \ref{sec:Discussion}.
+
+        With detections at a little more than half of the total frames between the nine videos at 51.5 percent, the video results also recorded the mean confidence of each of these predictions shown in Table \ref{tab:yolo26-video-classes}. The highest confidence is recorded at 0.87 for dislike, fist, and rock. The lowest confidence came from palm which had a 0.71 average confidence. 
+
+\subsection{Discussion}
+\label{sec:Discussion}
+
+    Precision between the two models remained almost identical with YOLOv8 scoring an average precision of 0.995 and YOLO26n scoring an average of 0.993. Interestingly, despite being trained on the same HaGRID sample data, each model has specific gestures that it struggles with. For instance, while scoring a 1 for precision in like, peace, and rock classes, the YOLO26n scored differently with only 'like' scoring a 1. The other peace and rock classes are not the lowest scoring in YOLO26n, however, it speaks to how architectural differences can cause differences in results in performance among the individual gestures. In addition, it is unexpected that the newer YOLO26n model, which intuitively would score better than the older, resulted in marginally worse precision than YOLOv8. 
+     
+    Recall, similar to precision, recall scores of both YOLO26n and YOLOv8 returned almost identical performances with YOLOv8 returning slightly higher metrics but only by a thousandth. Recall for the YOLOv8 model returned highest in the classes of call, dislike, and stop, where YOLO26n performed similarly, unlike in precision. Scoring a 1 in call and dislike, the only difference between the two top-performing gestures was stop. The lowest scoring of each showed up with palm scoring the lowest for YOLOv8 and YOLO26n. With both being almost exactly the same, this result speaks to why both models in practice still detected that there was 'a' gesture detected, albeit with context of their own precision, have different areas of success when using them as detection systems. Despite the differences in recall and precision, YOLO26n still recorded higher or equal in its mAP50 and mAP50-95 scores. This suggests that while the YOLOv8 might outperform the YOLO26n model in certain metrics, YOLO26n is a more competent model overall. This is backed by the confidence scores in the per-class-video base where YOLOv8's mean confidence drops drastically in the call gesture at 56\% confidence and stop gesture at 75\%, meanwhile, YOLO26n only has a single significantly low confidence in stop at 62\%. YOLOv8 having such a significant outlier in its confidence scores suggests that this lack of robustness is what causes it to be the lesser of the two models as overall it doesn't handle the nine different classes as well as YOLO26n.  
+
+    Latency and speed of the two models are what become the determining factor in what we end up using for the game controller. Seeing that both models are similar in confidence and mAP scores, it is the ability to receive inputs and changes to said inputs that becomes the vital piece of information that determines the plausibility of using either model for our game controller. In this case, YOLOv8 does clearly outperform the YOLO26n as median latency is 16.5 ms slower on the YOLO26n model, where the longest interval between predictions is 9.9 ms longer than that of the older v8 model. This additional delay is certainly felt in the video game performance as character movement feels delayed and precise movements are more difficult while using the YOLO26 model.   
+    
+    Aside from the models themselves, this shared commonality of the two lowest confidences being on stop and similarities between the two models in precision and recall suggest further analysis on the dataset used would be one of the first aspects to look at in further research. One major limitation of this study was the lack of publicly available datasets when training and testing the validity of these models. In working around this, our team developed the static and live video tests to further prove the validity of the dataset in real-life scenarios, however, the limitations of these models due to the dataset are yet to be determined. Preliminary findings show that there is indeed some commonality between the two models as classes such as call and like scored 1's on the static image test based on the same portion of HaGRID data. However, without an alternative dataset to train on, it can't be stated that YOLO26n performs worse or is less robust than YOLOv8 simply because it did not reach the 90th percentile in the live video test, as the previous static image test suggests YOLO26n should have done better or as well when looking at live video feeds. The extent of how much these models are limited because of the HaGRID sample we took and discovering their own limitations would better be understood. 
+
+\section{Conclusion}
+    For this project, we developed a hand gesture-controlled video game using YOLOv8 and YOLO26 nano. The system uses a webcam to capture the player’s hand movements and identify nine different gesture classes. The detected gestures were then converted into keyboard commands that controlled a Mario-style video game. Both models were connected to the same game structure and control logic, which allowed their performance to be compared under the same conditions.
+    
+    The static test results showed that both models performed well on the HaGRIDv2 test set. YOLOv8 achieved a precision of 0.995, a recall of 0.993, and an mAP50 score of 0.993. YOLO26 Nano achieved a precision of 0.993, a recall of 0.992, and an mAP50 score of 0.993. YOLO26 Nano achieved a slightly higher mAP50-95 score of 0.871 compared to YOLOv8’s score of 0.863. This suggests that YOLO26 Nano performed slightly better when measuring the accuracy of the predicted hand bounding boxes.
+    
+    The video-based results showed a difference in the real-time performance of the two models. YOLOv8 had an average latency of 47.1 milliseconds and an average speed of 21.2 frames per second. YOLO26 Nano had an average latency of 61.6 milliseconds and an average speed of 16.2 frames per second. This means that YOLOv8 was faster during video processing and may provide a quicker response for game controls. However, YOLO26 Nano had fewer label switches than YOLOv8, which indicates that its predictions were slightly more stable during the video tests.
+    The results also show that performance on a static dataset does not fully represent how a model will perform during real-time gameplay. Although both models had high scores on the test images, the video-based evaluation included changes between frames and periods where no gesture was detected. These conditions were more similar to the actual webcam and game-control environment.
+    
+    Overall, both YOLOv8 and YOLO26 Nano were able to support the hand gesture-controlled game. YOLOv8 was more effective when faster response time and higher video-processing speed were prioritized. YOLO26 Nano showed slightly better localization performance and more stable predictions in the video-based evaluation. Future improvements could include testing the system with more users, different lighting conditions, different backgrounds, and additional game controls. The system could also be improved by adding methods to reduce missed detections and prevent accidental keyboard commands during gameplay.
+
+    Together, we as a team worked to build this report from the ground up where each of the three members supported the project through their collaborative efforts and shared time dedicated to this project. 
+    
+    Chris Shank built the game interface of main.py + detect.py and ensured the ability to link between the used detection model and game controls. While making significant contributions to the final report in various sections of related works, results, and discussion alongside group members, he also trained the YOLOv8 model that was used in both the paper presentation and final evaluation.  
+
+    Asia Bettilyon contributed alongside group members across the project, including creating, structuring, and producing YOLO26 code for the GitHub repository (exact contribution details in \url{https://github.com/a-bettilyon/hgr-game-control/graphs/contributors}). Additionally, she trained the YOLO26n model on the project's custom dataset and produced all static and video-based testing results across both models. In the report and presentation, she collaborated with group members to write and review multiple sections.
+
+    Anjana Korisal's work focused on the initial application and training of the YOLO26 Nano model using the selected HaGRIDv2 dataset. This was matched to the existing YOLOv8 game-control framework, using the same keyboard mappings and game structure to experiment and test performance with YOLO26 Nano. She contributed to the report and presentation by documenting background, implementation, and structures in various sections. 
+    
+\clearpage
+    \begin{table}[t]
+      \centering
+      \small
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+            Class & Img. & Inst. & P & R & mAP50 & mAP50-95 \\
+            \midrule
+            \textbf{all} & 1563 & 1563 & 0.995 & 0.993 & 0.993 & 0.863 \\
+            \midrule
+            call    & 171 & 171 & 0.992 & 1.000 & 0.994 & 0.845 \\
+            dislike & 169 & 169 & 0.994 & 0.993 & 0.995 & 0.840 \\
+            fist    & 176 & 176 & 0.999 & 1.000 & 0.995 & 0.845 \\
+            like    & 192 & 192 & 1.000 & 0.995 & 0.995 & 0.848 \\
+            ok      & 157 & 157 & 0.997 & 0.987 & 0.995 & 0.891 \\
+            palm    & 140 & 140 & 0.997 & 0.979 & 0.992 & 0.912 \\
+            peace   & 203 & 203 & 1.000 & 0.998 & 0.995 & 0.858 \\
+            rock    & 180 & 180 & 1.000 & 0.984 & 0.995 & 0.859 \\
+            stop    & 175 & 175 & 0.976 & 1.000 & 0.983 & 0.871 \\
+            \bottomrule
+      \end{tabular}
+      \caption{\textbf{YOLOv8 static results} on the test split. P and R denote precision and recall.}
+      \label{tab:yolov8-static}
+    \end{table}
+        
+    \begin{table}[t]
+      \centering
+      \small
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Metric & Value \\
+        \midrule
+        Videos / frames         & 9 / 1329 \\
+        Mean latency            & 47.1 ms \\
+        Median latency          & 39.6 ms \\
+        95th percentile latency & 72.8 ms \\
+        Mean throughput         & 21.2 FPS \\
+        Frames with a detection & 693 / 1329 (52.1\%) \\
+        Label switches          & 30 (2.26 per 100 frames) \\
+        \bottomrule
+      \end{tabular}
+      \caption{\textbf{YOLOv8 overall video-based results} on nine gesture videos.}
+      \label{tab:yolov8-video-overall}
+    \end{table}
+
+        
+
+    \begin{table}[t]
+      \centering
+      \small
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Gesture & Frames detected & Mean confidence \\
+        \midrule
+        call    & 51 & 0.56 \\
+        dislike & 55 & 0.90 \\
+        fist    & 59 & 0.88 \\
+        like    & 93 & 0.90 \\
+        ok      & 96 & 0.86 \\
+        palm    & 74 & 0.83 \\
+        peace   & 86 & 0.89 \\
+        rock    & 75 & 0.89 \\
+        stop    & 74 & 0.75 \\
+        \bottomrule
+      \end{tabular}
+      \caption{\textbf{YOLOv8 per-class video-based results} on nine gesture videos.}
+      \label{tab:yolov8-video-classes}
+    \end{table}
+         
+
+    \begin{table}[t]
+      \centering
+      \small
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        Class & Img. & Inst. & P & R & mAP50 & mAP50-95 \\
+        \midrule
+        \textbf{all} & 1563 & 1563 & 0.993 & 0.992 & 0.993 & 0.871 \\
+        \midrule
+        call    & 171 & 171 & 0.987 & 1.000 & 0.994 & 0.857 \\
+        dislike & 169 & 169 & 0.998 & 1.000 & 0.995 & 0.865 \\
+        fist    & 176 & 176 & 1.000 & 0.997 & 0.995 & 0.839 \\
+        like    & 192 & 192 & 1.000 & 0.991 & 0.995 & 0.854 \\
+        ok      & 157 & 157 & 1.000 & 0.997 & 0.995 & 0.901 \\
+        palm    & 140 & 140 & 0.983 & 0.971 & 0.991 & 0.911 \\
+        peace   & 203 & 203 & 0.996 & 0.990 & 0.995 & 0.867 \\
+        rock    & 180 & 180 & 0.995 & 0.989 & 0.995 & 0.866 \\
+        stop    & 175 & 175 & 0.975 & 0.994 & 0.981 & 0.880 \\
+        \bottomrule
+      \end{tabular}
+      \caption{\textbf{YOLO26n static results} on the test split. P and R denote precision and recall.}
+      \label{tab:yolo26-static}
+    \end{table}
+
+        
+    \begin{table}[t]
+      \centering
+      \small
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{}lc@{}}
+        \toprule
+        Metric                  & Value                     \\
+        \midrule
+        Videos / frames         & 9 / 1329  \\
+        Mean latency            & 61.6 ms \\
+        Median latency          & 56.1 ms \\
+        95th percentile latency & 82.7 ms  \\
+        Mean throughput         & 16.2 FPS                  \\
+        Frames with a detection & 685 / 1329 (51.5\%)      \\
+        Label switches          & 27 (2.03 per 100 frames)  \\
+        \bottomrule
+      \end{tabular}
+      \caption{\textbf{YOLO26n overall video-based results} on nine gesture videos.}
+      \label{tab:yolo26-video-overall}
+    \end{table}
+
+    \begin{table}[t]
+      \centering
+      \small
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Gesture & Frames detected & Mean confidence \\
+        \midrule
+        call    & 55 & 0.80 \\
+        dislike & 55 & 0.87 \\
+        fist    & 85 & 0.87 \\
+        like    & 93 & 0.88 \\
+        ok      & 93 & 0.83 \\
+        palm    & 79 & 0.71 \\
+        peace   & 86 & 0.84 \\
+        rock    & 74 & 0.87 \\
+        stop    & 65 & 0.62 \\
+        \bottomrule
+      \end{tabular}
+      \caption{\textbf{YOLO26n per-class video-based results} on nine gesture videos.}
+      \label{tab:yolo26-video-classes}
+    \end{table}
+ 
+    \clearpage
+    \small
+    \bibliographystyle{ieee_fullname}
+    \bibliography{egbib}
+\end{document}
