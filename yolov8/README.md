@@ -45,10 +45,13 @@ https://pytorch.org/get-started/locally/#windows-python - Follow this link and s
 
 - IN Main.py, make sure the GAME_DIR path is set to the Mario-level-1-master located within Pycharm project folder EX: C:\...\...\PycharmProjects\YOLOGameController\Mario-Level-1-master
 
-For real_time_test.py and results.py, download them from the YOLOv26 file and ensure that Model = YOLO(**The model you want to analyze**) and that results.py is pointing to the right hagrid9_yolo\data.yaml file.
+For real_time_test.py and results.py, download them from the YOLOv26 branch and ensure that Model = YOLO(**The model associated weights you want to analyze**) and that results.py is pointing to the right hagrid9_yolo\data.yaml file.
 
 
 **Troubleshooting**
+-Ensure that the right paths are set to weights and game file in both Main.py and Detect.py 
+-If running slow then ensure you commented out the imshow line in Detect.py and the print statement in Main.py 
+
 - *Window never appears or closes instantly:* try `--cam 1`. If an iPhone is nearby, macOS may treat it as camera 0 (Continuity Camera); disconnect it.
 - *`No module named ultralytics`:* activate the `gesture-control` environment in the same terminal first.
 - Make sure to allow camera access for your terminal in settings.
