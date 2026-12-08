@@ -23,7 +23,7 @@ def detect_frames():
             height, width = frame.shape[:2]
             print(f"Actual camera resolution: {width} x {height}")
             printed_resolution = True
-        #Ensure you have divice set to correct cpu, cuda:0 or, xpu where xpu reqires the openvieo weights
+        #Ensure you have divice set to correct cpu, cuda:0 or, xpu where xpu reqires the openvino weights
         result = model.predict(
             frame,
             conf=0.25,
